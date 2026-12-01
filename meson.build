@@ -144,7 +144,6 @@ version = custom_target('VERSION',
 dependencies = [
   # Versions should match the version available in Debian Trixie (13)
   dependency('sdl3', version: '>=3.2.0'),
-  dependency('boost', modules: [ 'iostreams' ], version: '>=1.83.0'),
   dependency('libwebp', version: '>=1.5.0'),
 ]
 # These are header-only libraries required by the application.
