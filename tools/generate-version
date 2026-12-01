@@ -58,6 +58,8 @@ def main() -> None:
                              check=True)
         if res.stdout:
             tmp_dirty = True
+        else:
+            tmp_dirty = False
         if tmp_branch is not None:
             branch = tmp_branch
         if tmp_commit is not None:
