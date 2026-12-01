@@ -17,7 +17,7 @@ namespace rats {
   void sprite::intern_animation(const std::string& name, const animation& anim) {
     if (name.empty())
     {
-      throw error{ error::origin::application, "All animations must have a name." };
+      throw error{ "All animations must have a name." };
     }
     m_animations[name] = anim;
   }
@@ -29,7 +29,7 @@ namespace rats {
     }
     if (animation.empty() || !m_animations.contains(animation))
     {
-      throw error{ error::origin::application, "The application couldn't find the desired animation" };
+      throw error{ "The application couldn't find the desired animation" };
     }
     m_current = animation;
     const auto& anim = m_animations[m_current];

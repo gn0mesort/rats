@@ -18,7 +18,7 @@
     if (!(exp)) \
     { \
       __VA_ARGS__ \
-      throw rats::error{ rats::error::origin::sdl3, SDL_GetError() }; \
+      throw rats::error{ "sdl3", SDL_GetError() }; \
     } \
   } \
   while (0)
@@ -74,11 +74,11 @@ namespace rats::sdl3 {
   m_info{ new info{ } } {
     if (!parent)
     {
-      throw error{ error::origin::sdl3, "The application can only construct a mixer from a parent library." };
+      throw error{ "sdl3", "The application can only construct a mixer from a parent library." };
     }
     if (!voices || !tracks)
     {
-      throw error{ error::origin::sdl3, "A mixer must have at least 1 voice slot and at least 1 track slot." };
+      throw error{ "sdl3", "A mixer must have at least 1 voice slot and at least 1 track slot." };
     }
     constexpr const auto CHANNELS{ 2 };
     constexpr const auto FREQUENCY{ 48000 };
@@ -87,9 +87,10 @@ namespace rats::sdl3 {
     SDL3_CHECK(m_info->audio_device);
     SDL3_CHECK(SDL_GetAudioDeviceFormat(m_info->audio_device, &m_info->audio_specification, nullptr),
                { SDL_CloseAudioDevice(m_info->audio_device); });
-    RATS_INFO(to_string(error::origin::sdl3), "Audio Specification: {}, {} channels @ {} Hz",
-              audio_format_to_string(m_info->audio_specification.format), m_info->audio_specification.channels,
-              m_info->audio_specification.freq);
+    rats::logger::info("sdl3", "Audio Specification: {}, {} channels @ {} Hz",
+                        audio_format_to_string(m_info->audio_specification.format),
+                        m_info->audio_specification.channels,
+                        m_info->audio_specification.freq);
     auto config = ma_engine_config_init();
     config.noDevice = true;
     config.channels = CHANNELS;
@@ -97,7 +98,7 @@ namespace rats::sdl3 {
     if (ma_engine_init(&config, &m_info->audio_engine) != MA_SUCCESS)
     {
       SDL_CloseAudioDevice(m_info->audio_device);
-      throw error{ error::origin::sdl3, "The application failed to initialize Miniaudio alongside SDL3." };
+      throw error{ "sdl3", "The application failed to initialize Miniaudio alongside SDL3." };
     }
     const auto from = SDL_AudioSpec{ SDL_AUDIO_F32, CHANNELS, FREQUENCY };
     m_info->audio_stream = SDL_CreateAudioStream(&from, &m_info->audio_specification);
@@ -105,7 +106,7 @@ namespace rats::sdl3 {
                { ma_engine_uninit(&m_info->audio_engine); SDL_CloseAudioDevice(m_info->audio_device); });
     SDL3_CHECK(SDL_BindAudioStream(m_info->audio_device, m_info->audio_stream),
                { SDL_DestroyAudioStream(m_info->audio_stream); ma_engine_uninit(&m_info->audio_engine);
-                 SDL_CloseAudioDevice(m_info->audio_device); });\
+                 SDL_CloseAudioDevice(m_info->audio_device); });
     m_info->audio_voices.resize(voices);
     m_info->audio_tracks.resize(tracks);
     for (auto& voice : m_info->audio_voices)
@@ -156,19 +157,19 @@ namespace rats::sdl3 {
         voice.config.sampleRate = 48000;
         if (ma_audio_buffer_init(&voice.config, &voice.buffer) != MA_SUCCESS)
         {
-          throw error{ error::origin::sdl3, "The application failed to play a sound." };
+          throw error{ "sdl3", "The application failed to play a sound." };
         }
         if (ma_sound_init_from_data_source(&m_info->audio_engine, reinterpret_cast<ma_data_source*>(&voice.buffer),
                                            0, nullptr, &voice.sound) != MA_SUCCESS)
         {
           ma_audio_buffer_uninit(&voice.buffer);
-          throw error{ error::origin::sdl3, "The application failed to play a sound." };
+          throw error{ "sdl3", "The application failed to play a sound." };
         }
         if (ma_sound_start(&voice.sound) != MA_SUCCESS)
         {
           ma_audio_buffer_uninit(&voice.buffer);
           ma_sound_uninit(&voice.sound);
-          throw error{ error::origin::sdl3, "The application failed to play a sound." };
+          throw error{ "sdl3", "The application failed to play a sound." };
         }
         voice.busy = true;
         return res;
@@ -192,19 +193,19 @@ namespace rats::sdl3 {
     voice.config.sampleRate = 48000;
     if (ma_audio_buffer_init(&voice.config, &voice.buffer) != MA_SUCCESS)
     {
-      throw error{ error::origin::sdl3, "The application failed to play a sound." };
+      throw error{ "sdl3", "The application failed to play a sound." };
     }
     if (ma_sound_init_from_data_source(&m_info->audio_engine, reinterpret_cast<ma_data_source*>(&voice.buffer), 0,
                                        nullptr, &voice.sound) != MA_SUCCESS)
     {
       ma_audio_buffer_uninit(&voice.buffer);
-      throw error{ error::origin::sdl3, "The application failed to play a sound." };
+      throw error{ "sdl3", "The application failed to play a sound." };
     }
     if (ma_sound_start(&voice.sound) != MA_SUCCESS)
     {
       ma_audio_buffer_uninit(&voice.buffer);
       ma_sound_uninit(&voice.sound);
-      throw error{ error::origin::sdl3, "The application failed to play a sound." };
+      throw error{ "sdl3", "The application failed to play a sound." };
     }
     voice.busy = true;
   }
@@ -223,19 +224,19 @@ namespace rats::sdl3 {
     voice.config.sampleRate = 48000;
     if (ma_audio_buffer_init(&voice.config, &voice.buffer) != MA_SUCCESS)
     {
-      throw error{ error::origin::sdl3, "The application failed to play a sound." };
+      throw error{ "sdl3", "The application failed to play a sound." };
     }
     if (ma_sound_init_from_data_source(&m_info->audio_engine, reinterpret_cast<ma_data_source*>(&voice.buffer), 0,
                                        nullptr, &voice.sound) != MA_SUCCESS)
     {
       ma_audio_buffer_uninit(&voice.buffer);
-      throw error{ error::origin::sdl3, "The application failed to play a sound." };
+      throw error{ "sdl3", "The application failed to play a sound." };
     }
     if (ma_sound_start(&voice.sound) != MA_SUCCESS)
     {
       ma_audio_buffer_uninit(&voice.buffer);
       ma_sound_uninit(&voice.sound);
-      throw error{ error::origin::sdl3, "The application failed to play a sound." };
+      throw error{ "sdl3", "The application failed to play a sound." };
     }
     voice.busy = true;
   }
@@ -254,20 +255,20 @@ namespace rats::sdl3 {
     voice.config.sampleRate = 48000;
     if (ma_audio_buffer_init(&voice.config, &voice.buffer) != MA_SUCCESS)
     {
-      throw error{ error::origin::sdl3, "The application failed to play a sound." };
+      throw error{ "sdl3", "The application failed to play a sound." };
     }
     if (ma_sound_init_from_data_source(&m_info->audio_engine, reinterpret_cast<ma_data_source*>(&voice.buffer), 0,
                                        nullptr, &voice.sound) != MA_SUCCESS)
     {
       ma_audio_buffer_uninit(&voice.buffer);
-      throw error{ error::origin::sdl3, "The application failed to play a sound." };
+      throw error{ "sdl3", "The application failed to play a sound." };
     }
     ma_sound_set_looping(&voice.sound, true);
     if (ma_sound_start(&voice.sound) != MA_SUCCESS)
     {
       ma_audio_buffer_uninit(&voice.buffer);
       ma_sound_uninit(&voice.sound);
-      throw error{ error::origin::sdl3, "The application failed to play a sound." };
+      throw error{ "sdl3", "The application failed to play a sound." };
     }
     voice.busy = true;
   }
@@ -324,7 +325,7 @@ namespace rats::sdl3 {
     const auto queued = SDL_GetAudioStreamQueued(m_info->audio_stream);
     if (queued < 0)
     {
-      throw error{ error::origin::sdl3, SDL_GetError() };
+      throw error{ "sdl3", SDL_GetError() };
     }
     auto queued_frames = static_cast<std::size_t>(queued) / (sizeof(float) << 1ULL);
     auto output = std::array<float, 2048>{ };
@@ -333,7 +334,7 @@ namespace rats::sdl3 {
       if (ma_engine_read_pcm_frames(&m_info->audio_engine, output.data(), output.size() >> 1ULL,
                                     nullptr) != MA_SUCCESS)
       {
-        throw error{ error::origin::sdl3, "The application failed to render audio." };
+        throw error{ "sdl3", "The application failed to render audio." };
       }
       SDL3_CHECK(SDL_PutAudioStreamData(m_info->audio_stream, output.data(), output.size() * sizeof(float)));
       queued_frames += output.size() >> 1ULL;

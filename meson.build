@@ -2,7 +2,7 @@ project(
   'rats',
   [ 'cpp', 'c' ],
   meson_version: '>=1.10.0',
-  version: '0.1.0',
+  version: '0.2.0',
   license: 'AGPL-3.0-or-later',
   default_options: [
     'warning_level=3',
@@ -10,6 +10,7 @@ project(
     'b_pie=true',
   ]
 )
+organization = 'megatech'
 ###########
 # Modules #
 ###########
@@ -29,20 +30,9 @@ if has_tools.returncode() != 0
 endif
 
 git = find_program('git', required: false)
-build_hpp_py = find_program('tools/build.hpp.py')
 desktop_files_py = find_program('tools/desktop-files.py')
 cxx = meson.get_compiler('cpp')
 cc = meson.get_compiler('c')
-
-###########
-# Version #
-###########
-organization = 'megatech'
-version = {
-  'major': 0,
-  'minor': 1,
-  'patch': 0
-}
 
 ###############
 # Directories #
@@ -78,15 +68,6 @@ endif
 #################
 configuration = configuration_data()
 configuration.set_quoted('CONFIG_MESON_PROJECT_NAME', meson.project_name())
-if 'major' in version
-  configuration.set('CONFIG_MESON_PROJECT_VERSION_MAJOR', version['major'])
-endif
-if 'minor' in version
-  configuration.set('CONFIG_MESON_PROJECT_VERSION_MINOR', version['minor'])
-endif
-if 'patch' in version
-  configuration.set('CONFIG_MESON_PROJECT_VERSION_PATCH', version['patch'])
-endif
 configuration.set_quoted('CONFIG_MESON_CPU_FAMILY_ID', host_machine.cpu_family())
 if host_machine.cpu_family() == 'x86_64'
   configuration.set10('CONFIG_MESON_CPU_FAMILY_X86_64', true)
@@ -155,6 +136,11 @@ elif host_machine.system() == 'windows'
   endif
 endif
 
+version = custom_target('VERSION',
+                        command: [ find_program('tools/generate-version'), '@PRIVATE_DIR@', '@OUTPUT@', '--version',
+                                   meson.project_version() ], output: 'VERSION', build_always_stale: true,
+                        build_by_default: true)
+
 dependencies = [
   # Versions should match the version available in Debian Trixie (13)
   dependency('sdl3', version: '>=3.2.0'),
@@ -175,37 +161,45 @@ includes = [
 config = configuration_data()
 config_header = configure_file(input: 'generated/include/config.hpp.in', output: '@BASENAME@',
                                configuration: configuration)
-build_header = custom_target('build.hpp', output: 'build.hpp', input: 'generated/include/build.hpp.in',
-                             command: [ build_hpp_py, '@INPUT@', '@OUTPUT@' ], build_always_stale: true)
+version_header = custom_target('version.hpp', output: 'version.hpp', input: 'generated/include/version.hpp.in',
+                               command: [ find_program('tools/generate-version-header'), '@INPUT@', '@OUTPUT@',
+                               version ])
 sources = [
   config_header,
-  build_header,
+  version_header,
   files('src/main.cpp'),
-  files('src/rats/error.cpp', 'src/rats/renderer.cpp', 'src/rats/logger.cpp', 'src/rats/timer.cpp',
+  files('src/rats/error.cpp', 'src/rats/renderer.cpp', 'src/rats/timer.cpp',
         'src/rats/world.cpp', 'src/rats/assets.cpp', 'src/rats/stopwatch.cpp', 'src/rats/assets.cpp',
         'src/rats/graphics.cpp', 'src/rats/math.cpp', 'src/rats/entity.cpp', 'src/rats/sprite.cpp',
         'src/rats/geometry.cpp'),
   files('src/glad/gl.c'),
   files('src/miniaudio/miniaudio.c'),
-  files('src/rats/sdl3/library.cpp', 'src/rats/sdl3/window.cpp', 'src/rats/sdl3/mixer.cpp')
+  files('src/rats/sdl3/library.cpp', 'src/rats/sdl3/window.cpp', 'src/rats/sdl3/mixer.cpp'),
+  files('src/rats/logger/buffer.cpp', 'src/rats/logger/sink.cpp')
 ]
-name = '@0@.@1@.@2@.@3@.@4@'.format(meson.project_name(), host_machine.cpu_family(), version['major'],
-                                    version['minor'], version['patch'])
+
+if host_machine.system() == 'linux'
+  sources += files('src/rats/linux/logger/sink.cpp')
+elif host_machine.system() == 'windows'
+  sources += files('src/rats/windows/logger/sink.cpp')
+endif
+
+name = '@0@.@1@.@2@'.format(meson.project_name(), host_machine.cpu_family(), meson.project_version())
 rats_exe = executable(name, sources, include_directories: includes, dependencies: dependencies, install: true,
                       install_dir: libexec / dirname, win_subsystem: 'windows')
 if host_machine.system() == 'linux'
-  waitkey_exe = executable('waitkey', [ files('src/waitkey.cpp'), config_header, build_header ], install: true,
+  waitkey_exe = executable('waitkey', [ files('src/waitkey.cpp'), config_header, version_header ], install: true,
                            install_dir: libexec / dirname)
   fs.copyfile('libexec/run-and-wait.sh', 'run-and-wait.sh', install: true, install_dir: libexec / dirname)
   custom_target('rats.desktop', output: '@BASENAME@', input: files('generated/share/rats.desktop.in'),
                 command: [ desktop_files_py, '@INPUT@', '@OUTPUT@', libexec / dirname / name, libexec / dirname / name,
-                           '@0@.@1@.@2@'.format(version['major'], version['minor'], version['patch']) ],
+                           meson.project_version() ],
                 build_by_default: true, build_subdir: 'share', install: true, install_dir: share / 'applications')
   custom_target('rats-debug.desktop', output: '@BASENAME@', input: files('generated/share/rats-debug.desktop.in'),
                 command: [ desktop_files_py, '@INPUT@', '@OUTPUT@',
                            libexec / dirname / 'run-and-wait.sh',
                            libexec / dirname / 'run-and-wait.sh @0@'.format(libexec / dirname / name),
-                           '@0@.@1@.@2@'.format(version['major'], version['minor'], version['patch']) ],
+                           meson.project_version() ],
                 build_by_default: true, build_subdir: 'share', install: true, install_dir: share / 'applications')
   os_release = run_command([ 'sh', '-c', '. /etc/os-release && printf "%s" "$ID"' ], check: false)
   is_debian = os_release.returncode() == 0 and os_release.stdout().strip() == 'debian'
@@ -216,8 +210,7 @@ if host_machine.system() == 'linux'
     install_data(files('packaging/debian/copyright'), install_dir: share / 'doc' / dirname)
   endif
 elif host_machine.system() == 'windows'
-  name = '@0@-debug.@1@.@2@.@3@.@4@'.format(meson.project_name(), host_machine.cpu_family(), version['major'],
-                                            version['minor'], version['patch'])
+  name = '@0@-debug.@1@.@2@'.format(meson.project_name(), host_machine.cpu_family(), meson.project_version())
   executable(name, sources, include_directories: includes, dependencies: dependencies, install: true,
              install_dir: libexec / dirname, win_subsystem: 'console')
 endif

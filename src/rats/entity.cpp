@@ -115,7 +115,7 @@ namespace rats {
   const assets::texture& entity::texture() const {
     if (!m_sheet)
     {
-      throw error{ error::origin::application, "The entity doesn't have a texture." };
+      throw error{ "The entity doesn't have a texture." };
     }
     return *m_sheet;
   }

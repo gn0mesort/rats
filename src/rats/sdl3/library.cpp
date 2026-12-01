@@ -13,6 +13,7 @@
 #include <miniaudio.h>
 
 #include "config.hpp"
+#include "version.hpp"
 
 #define SDL3_CHECK(exp, ...) \
   do \
@@ -21,7 +22,7 @@
     { \
       const auto err = std::string{ SDL_GetError() }; \
       __VA_ARGS__ \
-      throw rats::error{ rats::error::origin::sdl3, err }; \
+      throw rats::error{ "sdl3", err }; \
     } \
   } \
   while (0)
@@ -44,19 +45,19 @@ namespace rats::sdl3 {
   library::library() {
     if (!SDL_IsMainThread())
     {
-      throw error{ error::origin::sdl3, "The application can only construct an SDL3 library on the main thread." };
+      throw error{ "sdl3", "The application can only construct an SDL3 library on the main thread." };
     }
     auto lock = std::unique_lock{ library::sm_lock, std::defer_lock };
     if (!lock.try_lock_for(std::chrono::milliseconds{ 1 }))
     {
-      throw error{ error::origin::sdl3, "The application couldn't acquire a lock on SDL3." };
+      throw error{ "sdl3", "The application couldn't acquire a lock on SDL3." };
     }
     if (SDL_WasInit(0))
     {
-      throw error{ error::origin::sdl3, "SDL3 is already initialized elsewhere." };
+      throw error{ "sdl3", "SDL3 is already initialized elsewhere." };
     }
     SDL3_CHECK(SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_NAME_STRING, CONFIG_MESON_PROJECT_NAME));
-    SDL3_CHECK(SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_VERSION_STRING, CONFIG_MESON_PROJECT_VERSION_STRING));
+    SDL3_CHECK(SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_VERSION_STRING, VERSION_SEMANTIC_STRING));
     SDL3_CHECK(SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_CREATOR_STRING, "Alexander Rothman"));
     SDL3_CHECK(SDL_SetAppMetadataProperty(SDL_PROP_APP_METADATA_TYPE_STRING, "game"));
     SDL3_CHECK(SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD), { SDL_Quit(); });
@@ -70,8 +71,8 @@ namespace rats::sdl3 {
   library::~library() noexcept {
     if (!SDL_IsMainThread())
     {
-      RATS_CRITICAL(to_string(error::origin::sdl3), "SDL3 is being destroyed from a secondary thread.");
-      get_thread_logger().flush();
+      logger::critical("sdl3", "SDL3 is being destroyed from a secondary thread.");
+      logger::flush();
       std::terminate();
     }
     SDL_Quit();
@@ -80,7 +81,7 @@ namespace rats::sdl3 {
   std::optional<event> library::poll() {
     if (!SDL_IsMainThread())
     {
-      throw error{ error::origin::sdl3, "SDL3 events can only be polled on the main thread." };
+      throw error{ "sdl3", "SDL3 events can only be polled on the main thread." };
     }
     auto ev = SDL_Event{ };
     if (!SDL_PollEvent(&ev))
@@ -177,7 +178,7 @@ namespace rats::sdl3 {
   extent_2d library::primary_display_resolution() const {
     if (!SDL_IsMainThread())
     {
-      throw error{ error::origin::sdl3, "SDL3 can only query displays on the main thread." };
+      throw error{ "sdl3", "SDL3 can only query displays on the main thread." };
     }
     const auto id = SDL_GetPrimaryDisplay();
     SDL3_CHECK(id);

@@ -43,7 +43,5 @@
 #mesondefine CONFIG_MESON_SEARCH_PATHS
 #mesondefine CONFIG_MESON_SEARCH_PATH_COUNT
 
-#include "build.hpp"
-
 #endif
 /// @endcond

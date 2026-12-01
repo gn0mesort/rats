@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+from argparse import ArgumentParser
+from pathlib import Path
+
+def quoted(value) -> str:
+    return f"\"{value}\""
+
+def main() -> None:
+    parser = ArgumentParser(prog="generate-build-header")
+    parser.add_argument("INPUT", type=Path, help="A path to an input template file.")
+    parser.add_argument("OUTPUT", type=Path, help="A path to an output file.")
+    parser.add_argument("VERSION", type=Path, help="A path to a valid version file.")
+    args = parser.parse_args()
+    if not args.VERSION.exists() or not args.INPUT.exists():
+        raise FileNotFoundError("A required file does not exist.")
+    version = { }
+    macros = { "VERSION_SEMANTIC_STRING": ("version", quoted),
+               "VERSION_MAJOR": ("major", int),
+               "VERSION_MINOR": ("minor", int),
+               "VERSION_PATCH": ("patch", int),
+               "VERSION_PRERELEASE": ("prerelease", quoted),
+               "VERSION_METADATA": ("metadata", quoted),
+               "VERSION_GIT_BRANCH": ("branch", quoted),
+               "VERSION_GIT_COMMIT": ("commit", quoted),
+               "VERSION_GIT_ABBREVIATED_COMMIT": ("abbrev", quoted),
+               "VERSION_GIT_IS_DIRTY": ("dirty", int) }
+    text = None
+    with open(args.VERSION, "rb") as file:
+        text = file.read().decode("utf-8").strip()
+    for line in text.split("\n"):
+        key, value = line.split("=")
+        if len(value) == 0:
+            continue
+        version[key.lower()] = value
+    content = [ ]
+    for name in macros:
+        key, cast = macros[name]
+        if key in version:
+            content.append(f"#define {name} {cast(version[key])}")
+        else:
+            content.append(f"/* #undef {name} */")
+    content = "\n".join(content)
+    with open(args.INPUT, "rb") as file:
+        text = file.read().decode("utf-8").strip()
+    text = text.replace("@CONTENT@", content)
+    with open(args.OUTPUT, "wb") as file:
+        file.write(text.encode("utf-8"))
+
+if __name__ == "__main__":
+    main()

@@ -280,7 +280,7 @@ namespace rats {
       const auto path = assets::find_asset("assets/img/stonefloor.webp");
       if (!path)
       {
-        throw error{ error::origin::application, "The application failed to find a required file." };
+        throw error{ "The application failed to find a required file." };
       }
       const auto asset = assets::texture{ *path, true };
       sm_ceiling_and_floor.reset(new assets::texture{ sm_palette.apply_to(asset) });
@@ -294,7 +294,7 @@ namespace rats {
       const auto path = assets::find_asset("assets/img/cavewall.webp");
       if (!path)
       {
-        throw error{ error::origin::application, "The application failed to find a required file." };
+        throw error{ "The application failed to find a required file." };
       }
       const auto asset = assets::texture{ *path, true };
       sm_walls.reset(new assets::texture{ sm_palette.apply_to(asset) });
@@ -308,7 +308,7 @@ namespace rats {
       const auto path = assets::find_asset("assets/img/stonefloor.webp");
       if (!path)
       {
-        throw error{ error::origin::application, "The application failed to find a required file." };
+        throw error{ "The application failed to find a required file." };
       }
       const auto asset = assets::texture{ *path, true };
       sm_ceiling_and_floor.reset(new assets::texture{ sm_palette.apply_to(asset) });
@@ -322,7 +322,7 @@ namespace rats {
       const auto path = assets::find_asset("assets/snd/pickup.mp3");
       if (!path)
       {
-        throw error{ error::origin::application, "The application failed to find a required file." };
+        throw error{ "The application failed to find a required file." };
       }
       sm_pickup_sfx.reset(new assets::sound{ *path });
     }
@@ -335,7 +335,7 @@ namespace rats {
       const auto path = assets::find_asset("assets/snd/bump.mp3");
       if (!path)
       {
-        throw error{ error::origin::application, "The application failed to find a required file." };
+        throw error{ "The application failed to find a required file." };
       }
       sm_bump_sfx.reset(new assets::sound{ *path });
     }
@@ -349,7 +349,7 @@ namespace rats {
       const auto path = assets::find_asset("assets/snd/attack.mp3");
       if (!path)
       {
-        throw error{ error::origin::application, "The application failed to find a required file." };
+        throw error{ "The application failed to find a required file." };
       }
       sm_attack_sfx.reset(new assets::sound{ *path });
     }
@@ -362,7 +362,7 @@ namespace rats {
       const auto path = assets::find_asset("assets/snd/ouch.mp3");
       if (!path)
       {
-        throw error{ error::origin::application, "The application failed to find a required file." };
+        throw error{ "The application failed to find a required file." };
       }
       sm_hit_sfx.reset(new assets::sound{ *path });
     }
@@ -375,7 +375,7 @@ namespace rats {
       const auto path = assets::find_asset("assets/snd/die.mp3");
       if (!path)
       {
-        throw error{ error::origin::application, "The application failed to find a required file." };
+        throw error{ "The application failed to find a required file." };
       }
       sm_die_sfx.reset(new assets::sound{ *path });
     }
@@ -388,7 +388,7 @@ namespace rats {
       const auto path = assets::find_asset("assets/snd/wakeup.mp3");
       if (!path)
       {
-        throw error{ error::origin::application, "The application failed to find a required file." };
+        throw error{ "The application failed to find a required file." };
       }
       sm_wakeup_sfx.reset(new assets::sound{ *path });
     }
@@ -729,7 +729,7 @@ namespace rats {
   const world::cell& world::at(const offset_2d& coords) const {
     if (coords.x < 0 || coords.x >= m_extent.width || coords.y < 0 || coords.y >= m_extent.height)
     {
-      throw error{ error::origin::application, "The application tried to access an out of bounds world cell." };
+      throw error{ "The application tried to access an out of bounds world cell." };
     }
     return m_cells[coords.y * m_extent.width + coords.x];
   }

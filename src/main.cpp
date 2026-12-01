@@ -21,16 +21,24 @@
 #include "rats/sprite.hpp"
 
 #include "config.hpp"
+#include "version.hpp"
 
-#define TITLE \
-  "Rats! - " CONFIG_MESON_PROJECT_VERSION_STRING " - " CONFIG_MESON_CPU_FAMILY_ID " - " CONFIG_MESON_SYSTEM_ID
+#if VERSION_GIT_IS_DIRTY
+#  define TITLE \
+    "Rats! - " VERSION_SEMANTIC_STRING " - " VERSION_GIT_BRANCH " - " VERSION_GIT_COMMIT " - dirty - " \
+    CONFIG_MESON_CPU_FAMILY_ID " - " CONFIG_MESON_SYSTEM_ID
+#else
+#  define TITLE \
+    "Rats! - " VERSION_SEMANTIC_STRING " - " VERSION_GIT_BRANCH " - " VERSION_GIT_COMMIT " - " \
+    CONFIG_MESON_CPU_FAMILY_ID " - " CONFIG_MESON_SYSTEM_ID
+#endif
 
 int main() {
-  RATS_INFO(rats::to_string(rats::error::origin::application), TITLE);
+  rats::logger::info("application", TITLE);
   try
   {
-    RATS_INFO(rats::to_string(rats::error::origin::application), "ORIGIN: {}", rats::assets::executable_directory().string());
-    RATS_INFO(rats::to_string(rats::error::origin::application), "HOME: {}", rats::assets::home_directory().string());
+    rats::logger::info("application", "ORIGIN: {}", rats::assets::executable_directory().string());
+    rats::logger::info("application", "HOME: {}", rats::assets::home_directory().string());
     auto generator = rats::world_generator{ };
     auto world = generator.generate({ 32, 32 });
     auto sdl3 = std::shared_ptr<rats::sdl3::library>{ new rats::sdl3::library{ } };
@@ -181,7 +189,7 @@ int main() {
       mixer->process();
       while (logger_flush_timer.consume())
       {
-        rats::get_thread_logger().flush();
+        rats::logger::flush();
       }
       indicator.update(dt);
       world.update(dt, *mixer);
@@ -234,17 +242,17 @@ int main() {
   }
   catch (const rats::error& err)
   {
-    RATS_ERROR(rats::to_string(err.origin()), err.message());
+    rats::logger::error(err.origin(), "{}:{}: {}", err.location().file_name(), err.location().line(), err.message());
     return 1;
   }
   catch (const std::exception& err)
   {
-    RATS_ERROR("unknown", err.what());
+    rats::logger::error("unknown", err.what());
     return 1;
   }
   catch (...)
   {
-    RATS_ERROR("unknown", "The application caught a non-exception type.");
+    rats::logger::error("unknown", "The application caught a non-exception type.");
     return 1;
   }
   return 0;

@@ -1,0 +1,14 @@
+/// @cond INTERNAL
+/**
+ * @file version.hpp
+ * @brief Compile-Time Version Information
+ * @author Alexander Rothman <[gnomesort@megate.ch](mailto:gnomesort@megate.ch)>
+ * @date 2026
+ */
+#ifndef VERSION_HPP
+#define VERSION_HPP
+
+@CONTENT@
+
+#endif
+/// @endcond

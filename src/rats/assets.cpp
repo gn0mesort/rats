@@ -67,7 +67,7 @@ std::filesystem::path executable_directory() {
   rawpath.resize(actual_size);
   return std::filesystem::absolute(std::filesystem::path{ rawpath }.parent_path());
 #else
-  throw error{ error::origin::application, "The application couldn't find the program's location." };
+  throw error{ "The application couldn't find the program's location." };
 #endif
 }
 
@@ -86,33 +86,33 @@ std::filesystem::path home_directory() {
   }
   else
   {
-    throw error{ error::origin::application, "The application failed to retrieve the user's home directory." };
+    throw error{ "The application failed to retrieve the user's home directory." };
   }
   auto buf = std::string(bufsz, '\0');
   {
     auto* res = static_cast<passwd*>(nullptr);
     if (getpwuid_r(uid, &pwd, buf.data(), bufsz, &res) < 0)
     {
-      throw error{ error::origin::application, "The application failed to retrieve the user's home directory." };
+      throw error{ "The application failed to retrieve the user's home directory." };
     }
     if (res)
     {
       return std::filesystem::absolute(res->pw_dir);
     }
   }
-  throw error{ error::origin::application, "The application couldn't find the user's home directory." };
+  throw error{ "The application couldn't find the user's home directory." };
 #elifdef CONFIG_MESON_SYSTEM_WINDOWS
   auto* rawpath = static_cast<PWSTR>(nullptr);
   if (SHGetKnownFolderPath(FOLDERID_Profile, 0, nullptr, &rawpath) != S_OK)
   {
     CoTaskMemFree(rawpath);
-    throw error{ error::origin::application, "The application failed to retrieve the user's home directory." };
+    throw error{ "The application failed to retrieve the user's home directory." };
   }
   const auto res = std::filesystem::absolute(std::filesystem::path{ rawpath });
   CoTaskMemFree(rawpath);
   return res;
 #else
-  throw error{ error::origin::application, "The application couldn't find the user's home directory." };
+  throw error{ "The application couldn't find the user's home directory." };
 #endif
 }
 
@@ -153,7 +153,7 @@ m_premultiplied{ false } {
     const auto stats = std::filesystem::status(path);
     if (!std::filesystem::exists(stats) || std::filesystem::is_directory(stats))
     {
-      throw error{ error::origin::application, "The application failed to load a texture." };
+      throw error{ "The application failed to load a texture." };
     }
   }
   auto binary = std::vector<unsigned char>{ };
@@ -167,13 +167,13 @@ m_premultiplied{ false } {
   auto height = int{ };
   if (!WebPGetInfo(binary.data(), binary.size(), &width, &height))
   {
-    throw error{ error::origin::application, "The application detected an invalid texture format." };
+    throw error{ "The application detected an invalid texture format." };
   }
   m_texels.resize(width * height);
   if (!WebPDecodeRGBAInto(binary.data(), binary.size(), reinterpret_cast<unsigned char*>(m_texels.data()),
                           m_texels.size() * sizeof(rgba), width * sizeof(rgba)))
   {
-    throw error{ error::origin::application, "The application failed to decode texture data." };
+    throw error{ "The application failed to decode texture data." };
   }
   if (!linear)
   {
@@ -205,7 +205,7 @@ vec4 texture::sample(const vec2& coordinates) const {
 const rgba& texture::at(const offset_2d& coordinates) const {
   if (coordinates.x < 0 || coordinates.x >= m_extent.width || coordinates.y < 0 || coordinates.y >= m_extent.height)
   {
-    throw error{ error::origin::application, "The input texture coordinates are out of bounds." };
+    throw error{ "The input texture coordinates are out of bounds." };
   }
   return (*this)[coordinates];
 }
@@ -213,7 +213,7 @@ const rgba& texture::at(const offset_2d& coordinates) const {
 rgba& texture::at(const offset_2d& coordinates) {
   if (coordinates.x < 0 || coordinates.x >= m_extent.width || coordinates.y < 0 || coordinates.y >= m_extent.height)
   {
-    throw error{ error::origin::application, "The input texture coordinates are out of bounds." };
+    throw error{ "The input texture coordinates are out of bounds." };
   }
   return (*this)[coordinates];
 }
@@ -267,7 +267,7 @@ texture palette_2bit::apply_to(const texture& base) const {
       }
       else
       {
-        throw error{ error::origin::application, "The input texture contains non-palette compatible colors." };
+        throw error{ "The input texture contains non-palette compatible colors." };
       }
     }
   }
@@ -279,7 +279,7 @@ texture palette_2bit::apply_to(const texture& base) const {
       const auto stats = std::filesystem::status(path);
       if (!std::filesystem::exists(stats) || std::filesystem::is_directory(stats))
       {
-        throw error{ error::origin::application, "The application failed to load an audio file." };
+        throw error{ "The application failed to load an audio file." };
       }
     }
     const auto config = ma_decoder_config_init(ma_format_f32, 2, 48000);
@@ -290,14 +290,14 @@ texture palette_2bit::apply_to(const texture& base) const {
     if (ma_decoder_init_file_w(path.c_str(), &config, &decoder) != MA_SUCCESS)
 #endif
     {
-      throw error{ error::origin::application, "The application failed to create an audio decoder." };
+      throw error{ "The application failed to create an audio decoder." };
     }
     auto frames = ma_uint64{ };
     if (ma_decoder_get_length_in_pcm_frames(&decoder, &frames) != MA_SUCCESS ||
         frames > (m_samples.max_size() >> 1ULL))
     {
       ma_decoder_uninit(&decoder);
-      throw error{ error::origin::application, "The application failed to determine the length of an audio file." };
+      throw error{ "The application failed to determine the length of an audio file." };
     }
     m_frame_count = frames;
     m_samples.resize(m_frame_count << 1ULL);
@@ -305,7 +305,7 @@ texture palette_2bit::apply_to(const texture& base) const {
         frames < m_frame_count)
     {
       ma_decoder_uninit(&decoder);
-      throw error{ error::origin::application, "The application failed to decode an audio file." };
+      throw error{ "The application failed to decode an audio file." };
     }
     ma_decoder_uninit(&decoder);
   }

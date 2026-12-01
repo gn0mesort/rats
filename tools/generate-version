@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+from argparse import ArgumentParser
+from pathlib import Path
+import subprocess
+import re
+
+SEMVER_PATTERN = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$")
+TEMPLATE = "VERSION={}\nMAJOR={}\nMINOR={}\nPATCH={}\nPRERELEASE={}\nMETADATA={}\nBRANCH={}\nCOMMIT={}\nABBREV={}\nDIRTY={}"
+
+def main() -> None:
+    parser = ArgumentParser(prog="generate-version")
+    parser.add_argument("PRIVATE", help="A private directory to write working files into.")
+    parser.add_argument("OUTPUT", type=Path, help="A file path to write version information to.")
+    parser.add_argument("--version", type=str, default="",
+                        help="The project version. This must be a semantic version.")
+    args = parser.parse_args()
+    private_path = (args.PRIVATE / Path("VERSION")).absolute()
+    major = 0
+    minor = 1
+    patch = 0
+    prerelease = ""
+    metadata = ""
+    if len(args.version) > 0:
+        match = SEMVER_PATTERN.fullmatch(args.version)
+        if not match:
+            raise RuntimeError("The input version isn't a semantic version.")
+        major = int(match.group(1))
+        minor = int(match.group(2))
+        patch = int(match.group(3))
+        if match.group(4) is not None:
+            prerelease = match.group(4)
+        if match.group(5) is not None:
+            metadata = match.group(5)
+    version = f"{major}.{minor}.{patch}"
+    if len(prerelease) > 0:
+        version = f"{version}-{prerelease}"
+    if len(metadata) > 0:
+        version = f"{version}+{metadata}"
+    branch = "unknown"
+    commit = "unknown"
+    abbrev = "unknown"
+    dirty = True
+    try:
+        tmp_branch = None
+        tmp_commit = None
+        tmp_abbrev = None
+        tmp_dirty = None
+        res = subprocess.run([ "git", "rev-parse", "--abbrev-ref", "HEAD" ], capture_output=True, check=True)
+        if res.stdout:
+            tmp_branch = res.stdout.decode("utf-8").strip()
+        res = subprocess.run([ "git", "rev-parse", "HEAD" ], capture_output=True, check=True)
+        if res.stdout:
+            tmp_commit = res.stdout.decode("utf-8").strip()
+        res = subprocess.run([ "git", "rev-parse", "--short", "HEAD" ], capture_output=True, check=True)
+        if res.stdout:
+            tmp_abbrev = res.stdout.decode("utf-8").strip()
+        res = subprocess.run([ "git", "status", "--porcelain", "--untracked-files=all" ], capture_output=True,
+                             check=True)
+        if res.stdout:
+            tmp_dirty = True
+        if tmp_branch is not None:
+            branch = tmp_branch
+        if tmp_commit is not None:
+            commit = tmp_commit
+        if tmp_abbrev is not None:
+            abbrev = tmp_abbrev
+        if tmp_dirty is not None:
+            dirty = tmp_dirty
+    except FileNotFoundError:
+        pass
+    except subprocess.CalledProcessError:
+        pass
+    text = TEMPLATE.format(version, major, minor, patch, prerelease, metadata, branch, commit, abbrev,
+                           1 if dirty else 0).encode("utf-8")
+    write_output = True
+    exists = args.OUTPUT.exists()
+    if exists:
+        current = None
+        with open(args.OUTPUT, "rb") as file:
+            current = file.read()
+        if current == text:
+             write_output = False
+    if write_output:
+        with open(private_path, "wb") as file:
+            file.write(text)
+        private_path.replace(args.OUTPUT)
+
+if __name__ == "__main__":
+    main()
+
